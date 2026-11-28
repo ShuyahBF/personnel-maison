@@ -185,4 +185,4 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
 
 ## Alertes de l'accueil dans UN bloc repliable (1.78, propriétaire 28/11/2026 : « rendre les messages d'alertes dans un bloc repliable »)
 - Écran Pointage (`EcranAujourdhui.kt`) : le message de plantage (« L'application s'est arrêtée… »), l'alerte « autre appareil » et les rappels (sauvegarde en ligne, sauvegarde à sécuriser, profil) sont rangés dans UN bloc « Alertes (n) », REPLIÉ à l'ouverture (état mémorisé par `rememberSaveable`). En-tête rouge si une alerte est importante (plantage, autre appareil), orange sinon ; un toucher déplie / replie (pictogramme + « Afficher » / « Replier »). Les boutons « Copier » / « Effacer » du plantage et les liens vers Sauvegarde / Profil sont inchangés, à l'intérieur du bloc.
-- Non compilé ni essayé sur téléphone au moment de l'écriture (pas de SDK Android dans la session) : à vérifier au premier build.
+- Compilé (APK release 1.78, code 79, signé ShuyahStore, publié directement dans ShuyahStore le 28/11/2026) ; l'affichage n'a pas été essayé sur téléphone : à vérifier par le propriétaire.
