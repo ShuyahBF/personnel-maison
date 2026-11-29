@@ -186,3 +186,8 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
 ## Alertes de l'accueil dans UN bloc repliable (1.78, propriétaire 28/11/2026 : « rendre les messages d'alertes dans un bloc repliable »)
 - Écran Pointage (`EcranAujourdhui.kt`) : le message de plantage (« L'application s'est arrêtée… »), l'alerte « autre appareil » et les rappels (sauvegarde en ligne, sauvegarde à sécuriser, profil) sont rangés dans UN bloc « Alertes (n) », REPLIÉ à l'ouverture (état mémorisé par `rememberSaveable`). En-tête rouge si une alerte est importante (plantage, autre appareil), orange sinon ; un toucher déplie / replie (pictogramme + « Afficher » / « Replier »). Les boutons « Copier » / « Effacer » du plantage et les liens vers Sauvegarde / Profil sont inchangés, à l'intérieur du bloc.
 - Compilé (APK release 1.78, code 79, signé ShuyahStore, publié directement dans ShuyahStore le 28/11/2026) ; l'affichage n'a pas été essayé sur téléphone : à vérifier par le propriétaire.
+
+## Fusion des pull requests : TOUJOURS (règle du propriétaire, 29/11/2026 : « fusionne la PR. Toujours. C'est une règle »)
+- Toute pull request ouverte par Claude est FUSIONNÉE tout de suite après son ouverture (passée de « brouillon » à « prête », puis fusionnée), sans attendre l'essai du propriétaire et sans demander :
+  applications Android comprises (Loois Mobile, Concentration, Personnel de maison), dont l'APK est déjà publié dans ShuyahStore.
+- Seules exceptions : une CI rouge ou un conflit non résolu. Après la fusion : se replacer sur la branche de base et supprimer la branche locale vérifiée (règle Git ci-dessus), puis envoyer le compte rendu par e-mail.
