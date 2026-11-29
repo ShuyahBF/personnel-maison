@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,31 +44,52 @@ fun EcranAujourdhui(ouvrir: (Ecran) -> Unit, grosTexte: Boolean, surGrosTexte: (
         Text(Calculs.dateLongue(aujourdhui), fontSize = 20.sp, color = BleuNuit)
         GrosBouton(Icons.Filled.AccessTime, "Noter une arrivée ou un départ", Vert) { ouvrir(Ecran.Noter) }
         GrosBouton(Icons.Filled.EditNote, "Corriger un pointage", Bleu) { ouvrir(Ecran.Corrections) }
-        // 1.73 : dernier plantage / erreur gardé sur le téléphone, à copier pour le support (rien n'est envoyé tout seul)
-        var plantage by remember { mutableStateOf(Plantage.dernier(c)) }
-        plantage?.let { texte -> Carte {
-            Text("⚠ L'application s'est arrêtée la dernière fois. Détail gardé :", fontSize = 14.sp, color = Rouge)
-            Text(texte.take(500), fontSize = 11.sp, color = Gris)
-            RangeeTuiles {
-                Tuile(Icons.Filled.ContentCopy, "Copier") {
-                    (c.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Plantage", texte + "\n\n--- Journal des modifications (200 dernières lignes) ---\n" + JournalDonnees.texte(c, 200)))   // 1.74 : avec le journal des données
-                    android.widget.Toast.makeText(c.applicationContext, "Détail et journal copiés : collez-les dans un message.", android.widget.Toast.LENGTH_LONG).show()
+        // 1.78 : TOUS les messages d'alerte (plantage, autre appareil, rappels de sauvegarde et de profil) sont rangés dans UN SEUL bloc
+        // REPLIABLE, replié à l'ouverture : il ne prend plus la place de l'écran. L'en-tête dit combien d'alertes il contient ; il est ROUGE
+        // quand une alerte est importante (plantage, autre appareil), orange sinon. Un toucher sur l'en-tête déplie / replie (pictogramme + libellé).
+        var plantage by remember { mutableStateOf(Plantage.dernier(c)) }   // 1.73 : dernier plantage / erreur gardé sur le téléphone, à copier pour le support
+        val sauvegardeAbsente = SauvegardeEnLigne.mode(c) == null
+        val sauvegardeAMigrer = SauvegardeEnLigne.aMigrer(c)
+        val profilIncomplet = profil?.nom.isNullOrBlank()
+        val alerteImportante = plantage != null || alerteAutre != null
+        val nbAlertes = listOf(plantage != null, alerteAutre != null, sauvegardeAbsente, sauvegardeAMigrer, profilIncomplet).count { it }
+        var alertesOuvertes by rememberSaveable { mutableStateOf(false) }   // replié par défaut, mémorisé pendant l'utilisation
+        if (nbAlertes > 0) {
+            val couleurAlertes = if (alerteImportante) Rouge else Orange
+            Carte(modifier = Modifier.clickable { alertesOuvertes = !alertesOuvertes }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Warning, contentDescription = null, tint = couleurAlertes)
+                    Text("  Alertes ($nbAlertes)", fontSize = 17.sp, color = couleurAlertes, modifier = Modifier.weight(1f))
+                    Text(if (alertesOuvertes) "Replier" else "Afficher", fontSize = 14.sp, color = Gris)
+                    Icon(if (alertesOuvertes) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = if (alertesOuvertes) "Replier les alertes" else "Déplier les alertes", tint = Gris)
                 }
-                Tuile(Icons.Filled.Delete, "Effacer") { Plantage.effacer(c); plantage = null }
             }
-        } }
-        // 1.62 : une sauvegarde d'un AUTRE appareil existe dans ce casier : rien n'est écrasé, on invite à comparer puis choisir
-        alerteAutre?.let { Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
-            Text("⚠ Un autre appareil a sauvegardé le ${it.take(16).replace('T', ' ')}. Rien n'a été écrasé : comparez les deux et choisissez (touchez ici).", fontSize = 15.sp, color = Rouge)
-        } }
-        if (SauvegardeEnLigne.mode(c) == null) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
-            Text("Protégez vos données : activez la sauvegarde en ligne (ou restaurez-la après une réinstallation).", fontSize = 15.sp, color = Vert)
-        }
-        if (SauvegardeEnLigne.aMigrer(c)) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
-            Text("Sauvegarde à sécuriser : liez-la à votre e-mail ou téléphone (2 minutes, rien n'est perdu).", fontSize = 15.sp, color = Orange)
-        }
-        if (profil?.nom.isNullOrBlank()) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Profil) }) {
-            Text("Complétez votre profil : nom, téléphone, adresse, position…", fontSize = 15.sp, color = Bleu)
+            if (alertesOuvertes) {
+                plantage?.let { texte -> Carte {
+                    Text("⚠ L'application s'est arrêtée la dernière fois. Détail gardé :", fontSize = 14.sp, color = Rouge)
+                    Text(texte.take(500), fontSize = 11.sp, color = Gris)
+                    RangeeTuiles {
+                        Tuile(Icons.Filled.ContentCopy, "Copier") {
+                            (c.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Plantage", texte + "\n\n--- Journal des modifications (200 dernières lignes) ---\n" + JournalDonnees.texte(c, 200)))   // 1.74 : avec le journal des données
+                            android.widget.Toast.makeText(c.applicationContext, "Détail et journal copiés : collez-les dans un message.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        Tuile(Icons.Filled.Delete, "Effacer") { Plantage.effacer(c); plantage = null }
+                    }
+                } }
+                // 1.62 : une sauvegarde d'un AUTRE appareil existe dans ce casier : rien n'est écrasé, on invite à comparer puis choisir
+                alerteAutre?.let { Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
+                    Text("⚠ Un autre appareil a sauvegardé le ${it.take(16).replace('T', ' ')}. Rien n'a été écrasé : comparez les deux et choisissez (touchez ici).", fontSize = 15.sp, color = Rouge)
+                } }
+                if (sauvegardeAbsente) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
+                    Text("Protégez vos données : activez la sauvegarde en ligne (ou restaurez-la après une réinstallation).", fontSize = 15.sp, color = Vert)
+                }
+                if (sauvegardeAMigrer) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Sauvegarde) }) {
+                    Text("Sauvegarde à sécuriser : liez-la à votre e-mail ou téléphone (2 minutes, rien n'est perdu).", fontSize = 15.sp, color = Orange)
+                }
+                if (profilIncomplet) Carte(modifier = Modifier.clickable { ouvrir(Ecran.Profil) }) {
+                    Text("Complétez votre profil : nom, téléphone, adresse, position…", fontSize = 15.sp, color = Bleu)
+                }
+            }
         }
         Text("Aujourd'hui", fontSize = 20.sp, color = BleuNuit, modifier = Modifier.padding(top = 6.dp))
         if (actifs.isEmpty()) Carte { Text("Aucun personnel sous contrat. Ajoutez-en dans l'onglet « Personnel ».", fontSize = 16.sp, color = Gris) }
