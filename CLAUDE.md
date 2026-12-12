@@ -200,3 +200,11 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
   `supportingText` pour l'aide), astérisque sur les champs obligatoires, mention « Modifié, non enregistré » et bouton « Enregistrer » actif seulement après modification (règle 15). Les écrans existants suivent lot par lot, tout écran créé ou retouché applique la règle.
 - **Outils et scripts livrés** : compte rendu concis (ce que fait l'outil, pas le détail de l'implémentation).
 - **Charte graphique de CE dépôt** (ne jamais reprendre celle d'une autre plateforme, par exemple GeMAO : graphite / blanc / orange) : couleurs de l'application (`Bleu` #0E6BA8 : actions et titres de section, `BleuNuit` #0B1F3A : bandeau d'en-tête et texte, `Vert` #2E9E6B : validé, `Rouge` #D64545 : erreur ou à supprimer, gris #E2E8F0 pour les puces) ; réutiliser ces constantes, jamais une teinte écrite à la main. Les alertes restent regroupées dans le bloc repliable de l'accueil.
+
+## Parallélisation automatique des traitements (règle du propriétaire, 12/12/2026 : « parallélise automatiquement tous traitements/tâches qui le peuvent »)
+- Tout traitement ou tâche dont les parties sont INDÉPENDANTES (lectures de base, comptages, appels à des services, calculs) est lancé EN PARALLÈLE dès sa conception : serveur Python = `asyncio.gather(...)` (avec `return_exceptions=True`
+  quand une lecture qui échoue ne doit pas casser les autres) ; jamais une suite de `await` l'un après l'autre quand rien ne les lie. Même principe côté site (`Promise.all`) et en tâche de fond (`asyncio.create_task`).
+- On ne parallélise PAS ce qui dépend d'un résultat précédent, ni des écritures qui doivent rester ordonnées (numérotation, solde, transaction) ; deux écritures sur la même fiche restent en série.
+- Un code existant que l'on retouche et qui enchaîne des lectures indépendantes est parallélisé au passage. Modèles : `backend/consignes_stats.py` (6 lectures ensemble), `routes/liluvine_wa_autoreply.py` (contexte du compte + RAG métier, base de connaissances + mémoire Qdrant, lectures de consignes).
+- Cette règle prolonge la règle 7 (chargement des pages et gros calculs) : elle vaut pour TOUTES les plateformes, existantes ou à venir.
+
